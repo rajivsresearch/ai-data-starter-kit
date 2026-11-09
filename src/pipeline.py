@@ -1,0 +1,45 @@
+"""Daily pipeline: download -> clean -> load to table.
+
+Runs the three stages in order and stops loudly on the first failure:
+  1. src/ingest_openrouter.py  (bronze: raw JSON, silver: Parquet)
+  2. src/load_to_duckdb.py     (gold: DuckDB table `openrouter_prices`)
+
+Run from the project folder:
+    uv run python src/pipeline.py
+
+Schedule it daily with run_daily.bat (Windows Task Scheduler)
+or run_daily.sh (cron on Mac/Linux).
+"""
+import time
+import traceback
+
+from ingest_openrouter import main as ingest_main
+from load_to_duckdb import main as load_main
+
+STAGES = [
+    ("download + clean  (bronze/silver)", ingest_main),
+    ("load to DuckDB table (gold)    ", load_main),
+]
+
+
+def main() -> int:
+    t0 = time.time()
+    for name, fn in STAGES:
+        print(f"\n=== {name} ===")
+        try:
+            fn()
+        except SystemExit as e:
+            # argparse-style exits: 0/None is fine, anything else fails the run
+            if e.code not in (None, 0):
+                print(f"FAILED: {name} (exit code {e.code})")
+                return 1
+        except Exception:
+            print(f"FAILED: {name}")
+            traceback.print_exc()
+            return 1
+    print(f"\nPipeline OK in {time.time() - t0:.1f}s")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

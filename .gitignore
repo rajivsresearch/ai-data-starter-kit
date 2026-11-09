@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.env
+data/raw/*
+data/parquet/*
+data/warehouse.duckdb*
+outputs/*
+logs/*
+!data/raw/.gitkeep
+!data/parquet/.gitkeep
+!outputs/.gitkeep
