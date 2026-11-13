@@ -12,3 +12,4 @@ where snapshot_pulled_at = (
     from {{ ref('load_rankings') }}
 )
 and model_name is not null
+and date in (select max(date) from {{ ref('load_rankings') }})

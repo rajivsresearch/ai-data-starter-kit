@@ -1,8 +1,10 @@
-"""Daily pipeline: download -> clean -> load to table.
+"""Daily pipeline: download -> clean -> load to tables.
 
-Runs the three stages in order and stops loudly on the first failure:
+Runs the stages in order and stops loudly on the first failure:
   1. src/ingest_openrouter.py  (bronze: raw JSON, silver: Parquet)
-  2. src/load_to_duckdb.py     (gold: DuckDB table `openrouter_prices`)
+  2. src/ingest_openrouter_rankings.py (bronze: raw JSON, silver: Parquet)
+  3. warehouse_dbt/models/load_rankings.sql (gold: DuckDB table `Openrouter_Rankings`)
+  4. src/load_to_duckdb.py     (gold: DuckDB table `openrouter_prices`)
 
 Run from the project folder:
     uv run python src/pipeline.py
@@ -10,15 +12,31 @@ Run from the project folder:
 Schedule it daily with run_daily.bat (Windows Task Scheduler)
 or run_daily.sh (cron on Mac/Linux).
 """
+import subprocess
 import time
 import traceback
+from pathlib import Path
 
 from ingest_openrouter import main as ingest_main
+from ingest_openrouter_rankings import main as ingest_rankings_main
 from load_to_duckdb import main as load_main
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def load_rankings_model() -> None:
+    subprocess.run(
+        ["dbt", "run", "--select", "load_rankings"],
+        cwd=ROOT / "warehouse_dbt",
+        check=True,
+    )
+
 
 STAGES = [
     ("download + clean  (bronze/silver)", ingest_main),
+    ("download rankings (bronze/silver)", ingest_rankings_main),
     ("load to DuckDB table (gold)    ", load_main),
+    ("load rankings to DuckDB (dbt)  ", load_rankings_model),
 ]
 
 

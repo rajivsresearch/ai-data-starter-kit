@@ -108,8 +108,11 @@ print(con.execute('SELECT snapshot_date, count(*) AS models FROM openrouter_pric
 
 ## Step 5d — Run the whole pipeline daily (download → clean → table)
 
-`src/pipeline.py` runs Step 5 then Step 5c in order and fails loudly if
-either breaks. Run it once by hand to check it works:
+`src/pipeline.py` runs the pricing and rankings ingesters, updates the
+`Openrouter_Rankings` DuckDB table with the `load_rankings` dbt model, then
+runs Step 5c. It fails loudly if any stage breaks. The rankings ingester
+requires `OPENROUTER_API_KEY` in the project `.env` file (see Step 5b). Run
+it once by hand to check it works:
 
 ```powershell
 uv run python src/pipeline.py
