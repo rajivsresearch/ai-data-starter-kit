@@ -13,6 +13,7 @@ Schedule it daily with run_daily.bat (Windows Task Scheduler)
 or run_daily.sh (cron on Mac/Linux).
 """
 import subprocess
+import sys
 import time
 import traceback
 from pathlib import Path
@@ -26,7 +27,16 @@ ROOT = Path(__file__).resolve().parent.parent
 
 def load_rankings_model() -> None:
     subprocess.run(
-        ["dbt", "run", "--select", "load_rankings"],
+        [
+            sys.executable,
+            "-c",
+            "import sys; from dbt.cli.main import cli; "
+            "sys.argv=['dbt', *sys.argv[1:]]; cli()",
+            "run",
+            "--select",
+            "load_rankings",
+            "rankings_view",
+        ],
         cwd=ROOT / "warehouse_dbt",
         check=True,
     )
